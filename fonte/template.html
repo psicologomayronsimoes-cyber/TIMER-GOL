@@ -91,6 +91,8 @@ body.dark .hero-title h1{color:var(--yellow)}
 .resume .btn{border-color:rgba(23,43,69,.2);background:#fff;color:var(--navy)}
 .resume .btn.primary{background:var(--navy);border-color:var(--navy);color:#fff;box-shadow:none}
 
+.credit{margin:28px 0 4px;text-align:center;font-size:14px;color:var(--muted);line-height:1.4}
+.credit b{color:var(--ink);font-weight:600}
 /* ---------- editor ---------- */
 .ed-head{padding:20px;display:grid;gap:14px;margin-bottom:16px}
 .field label{display:block;font-weight:600;font-size:15px;color:var(--muted);margin-bottom:6px}
@@ -337,10 +339,11 @@ body.highlight .scene-svg .decor,body.highlight .scene-svg .crowd{display:none}
    <div class="card hero">
     <div class="hero-title"><h1>Gol do Tempo</h1><p>A bola mostra o tempo: quando ela chega ao gol, a atividade termina.</p></div>
     <div class="hero-scene"><div class="scene-host" id="homeScene"></div></div>
-    <ul class="how"><li><i style="background:var(--yellow)"></i><b>A bola</b> é o tempo</li><li><i style="background:var(--green)"></i><b>O campo</b> é o caminho</li><li><i style="background:var(--navy)"></i><b>O gol</b> é a conclusão</li></ul>
+    <ul class="how"><li><i style="background:var(--yellow)"></i><span><b>A bola</b> é o tempo</span></li><li><i style="background:var(--green)"></i><span><b>O campo</b> é o caminho</span></li><li><i style="background:var(--navy)"></i><span><b>O gol</b> é a conclusão</span></li></ul>
    </div>
    <div class="card play-card" id="playCard"></div>
   </div>
+  <footer class="credit">Desenvolvido por <b>Mayron Simões</b> · Psicólogo CRP 16/7824</footer>
  </div>
 </section>
 
@@ -355,6 +358,7 @@ body.highlight .scene-svg .decor,body.highlight .scene-svg .crowd{display:none}
    <button class="ibtn boxed" data-act="settings" aria-label="Configurações"><svg class="ico"><use href="#i-gear"/></svg></button>
   </div>
   <div id="edBody"></div>
+  <footer class="credit">Desenvolvido por <b>Mayron Simões</b> · Psicólogo CRP 16/7824</footer>
  </div>
 </section>
 
@@ -369,6 +373,7 @@ body.highlight .scene-svg .decor,body.highlight .scene-svg .crowd{display:none}
    <button class="ibtn boxed" data-act="settings" aria-label="Configurações"><svg class="ico"><use href="#i-gear"/></svg></button>
   </div>
   <div id="seqsBody"></div>
+  <footer class="credit">Desenvolvido por <b>Mayron Simões</b> · Psicólogo CRP 16/7824</footer>
  </div>
 </section>
 
@@ -1115,7 +1120,7 @@ function optHTML(it){
   ${D.trash.length?`<div class="trash-list">${D.trash.map(s=>`<div class="trash-item"><span>${esc(s.name)} <small class="muted">· excluída ${fmtDate(s.deletedAt)}</small></span><button class="btn sm" data-act="untrash" data-id="${s.id}">Restaurar</button></div>`).join('')}</div>`:''}</div>`;
  if(it.type==='restore')return `<div class="opt"><div class="lab"><b>Restaurar configurações padrão</b><small>Sequências salvas não são apagadas.</small></div><button class="btn sm danger" data-act="set-reset">Restaurar padrão</button></div>${prevSettings?`<div class="opt"><div class="lab"><b>Recuperar configurações anteriores</b><small>Volta ao estado de ${fmtDate(prevSettings.at)}, antes da última restauração ou importação.</small></div><button class="btn sm" data-act="set-prev">Recuperar</button></div>`:''}`;
  if(it.type==='backup')return `<div class="opt"><div class="lab"><b>Cópia de segurança</b><small>Leve suas sequências e ajustes para outro aparelho.</small></div><button class="btn sm" data-act="bk-copy">${ico('copy')}Copiar</button>${inFrame?'':`<button class="btn sm" data-act="bk-down">Baixar arquivo</button>`}<button class="btn sm" data-act="bk-import">Importar</button></div>`;
- if(it.type==='version')return `<div class="opt"><div class="lab"><b>Versão do aplicativo</b><small>Gol do Tempo · timer visual de futebol</small></div><span class="chip">v${VERSION}</span></div>`;
+ if(it.type==='version')return `<div class="opt"><div class="lab"><b>Versão do aplicativo</b><small>Gol do Tempo · timer visual de futebol<br>Desenvolvido por Mayron Simões · Psicólogo CRP 16/7824</small></div><span class="chip">v${VERSION}</span></div>`;
  const v=getPath(draft,it.k);
  const silentLock=it.k&&it.k.startsWith('audio.')&&it.k!=='audio.silent'&&draft.audio.silent;
  const motionLock=(it.k==='anim.kicks'||it.k==='anim.transitions')&&(draft.a11y.reduceMotion||draft.a11y.reduceStimuli);

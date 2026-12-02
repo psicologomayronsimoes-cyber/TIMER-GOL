@@ -17,12 +17,12 @@
 /*FONTS*/
 :root{--green:#176B45;--deep:#103D2C;--yellow:#FFD447;--navy:#172B45;--white:#fff;
 --bg:#F1F5F1;--surface:#fff;--surface2:#F6F9F6;--ink:#172B45;--muted:#5A6B7D;--line:#DFE7E1;
---field:#176B45;--shadow:0 1px 2px rgba(16,61,44,.06),0 10px 28px rgba(16,61,44,.09);
+--field:#176B45;--sky:#CBE6EF;--shadow:0 1px 2px rgba(16,61,44,.06),0 10px 28px rgba(16,61,44,.09);
 --r:20px;--rs:14px;--fh:'Montserrat Alternates','Trebuchet MS',system-ui,sans-serif;--fb:'Source Sans 3','Segoe UI',system-ui,sans-serif;
 --safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px);--safe-l:env(safe-area-inset-left,0px);--safe-r:env(safe-area-inset-right,0px);
 color-scheme:light}
 body.dark{--bg:#0D1828;--surface:#172B45;--surface2:#1C3352;--ink:#F2F6F3;--muted:#A9B7C8;--line:#294365;
---shadow:0 1px 2px rgba(0,0,0,.25),0 12px 30px rgba(0,0,0,.35);color-scheme:dark}
+--shadow:0 1px 2px rgba(0,0,0,.25),0 12px 30px rgba(0,0,0,.35);--sky:#08121F;color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.5 var(--fb);overflow-x:clip;-webkit-tap-highlight-color:transparent;transition:background .3s}
@@ -295,16 +295,27 @@ body.highlight .scene-svg .decor,body.highlight .scene-svg .crowd{display:none}
  .hero-title h1{font-size:34px}
 }
 @media (orientation:portrait){
- .stage{flex:0 0 auto;container-type:inline-size;min-height:0}
- .stage-inner{width:100%}
- .g-name{margin-top:auto;margin-bottom:20px}
- .g-bottom{margin-top:22px;margin-bottom:auto}
- .screen.game.on{gap:0}
- .timer{font-size:clamp(64px,15vw,140px)}
- body[data-tsize=m] .timer{font-size:clamp(52px,12vw,110px)}
- body[data-tsize=xl] .timer,body.highlight .timer{font-size:clamp(80px,19vw,180px)}
+ .screen.game{padding:calc(6px + var(--safe-t)) calc(10px + var(--safe-r)) calc(12px + var(--safe-b)) calc(10px + var(--safe-l))}
+ .g-top{min-height:40px;padding:0 4px}
+ .g-name{margin:0 0 10px;font-size:clamp(28px,7.6vw,60px)}
+ .stage{flex:1 1 0;min-height:0;container-type:size;display:flex;align-items:center}
+ .stage-inner{width:100%;height:min(100cqh,96cqw);aspect-ratio:auto;background:var(--sky);border-radius:24px}
+ .g-bottom{grid-template-columns:auto minmax(0,1fr);grid-template-areas:"t n" "c c";align-items:center;justify-items:stretch;text-align:left;gap:12px 14px;margin:12px 0 0}
+ .timer{grid-area:t;font-size:clamp(56px,15.5vw,120px)}
+ body[data-tsize=m] .timer{font-size:clamp(46px,12.5vw,100px)}
+ body[data-tsize=xl] .timer,body.highlight .timer{font-size:clamp(66px,18.5vw,150px)}
+ .next{grid-area:n;justify-self:end;align-items:flex-start;max-width:100%;padding:10px 16px}
+ .next b{font-size:clamp(17px,4.6vw,24px)}
+ .ctrls{grid-area:c;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px}
+ .cbtn{width:100%;min-width:0;height:78px}
+ .cbtn.main{min-width:0}
 }
 @media (max-height:560px) and (orientation:landscape){
+ .g-bottom{grid-template-columns:auto minmax(0,1fr) auto;justify-items:stretch;text-align:left;gap:12px}
+ .next{justify-self:center;align-items:flex-start;padding:6px 12px}.next b{font-size:16px}
+ .ctrls{justify-content:flex-end;flex-wrap:nowrap}
+ .g-top{min-height:34px}
+ .screen.game{padding-top:calc(4px + var(--safe-t));padding-bottom:calc(8px + var(--safe-b))}
  .g-name{font-size:28px;margin:0 0 6px}.timer{font-size:52px}.cbtn{height:64px;min-width:66px}.g-bottom{margin-top:8px}
 }
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
@@ -573,10 +584,18 @@ $('#brandBall').src=IMG.ball;
 /* =========================================================
    Cena do campo (SVG) + animações do personagem
    ========================================================= */
-const K=0.3685,CX=100,CY=180.5;           // posição do personagem (imagem 570×1167)
-const FEET={x:CX+543.6*K,y:CY+1051.8*K,r:103.8*K};
-const LANE={x0:410,x1:1405,y:655,by:621,r:34};
-const GOAL_IN={x:1474,y:466},GOAL_DROP={x:1482,y:598},NET_BALL={x:1478,y:604};
+const K=0.3685,CY=180.5;           // escala do personagem (imagem 570×1167)
+/* Duas composições do mesmo campo: "wide" (paisagem/tablet deitado) e "tall" (celular/tablet em pé).
+   Na "tall" o campo é mais curto na horizontal, então menino, bolas e gol aparecem ~60% maiores. */
+function geom(kind){
+ const t=kind==='tall';
+ const W=t?1000:1600,H=t?740:720,CX=t?18:100,gx=t?-600:0;
+ const g={kind,W,H,CX,gx,golX:t?640:1230,lights:t?[90,910]:[160,1440],clouds:t?[[250,118,100],[320,98,66],[720,150,110]]:[[420,120,120],[500,100,80],[1120,150,140]]};
+ g.FEET={x:CX+543.6*K,y:CY+1051.8*K,r:103.8*K};
+ g.LANE={x0:t?300:410,x1:t?805:1405,y:655,by:621,r:34};
+ g.GOAL_IN={x:1474+gx,y:466};g.GOAL_DROP={x:1482+gx,y:598};g.NET_BALL={x:1478+gx,y:604};
+ return g;
+}
 
 function crowd(){
  let s=7,out='';const rnd=()=>(s=(s*9301+49297)%233280)/233280;
@@ -585,29 +604,31 @@ function crowd(){
  return out;
 }
 const CROWD=crowd();
-function sceneSVG(id){
- let stripes='';for(let x=0;x<1600;x+=200)stripes+=`<rect class="stripe" x="${x}" y="408" width="100" height="312"/>`;
- return `<svg class="scene-svg" viewBox="0 0 1600 720" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Campo de futebol: o menino à esquerda, a bola do tempo no caminho e o gol à direita">
+function sceneSVG(id,g){
+ const {W,H,CX,FEET,LANE,gx}=g;
+ let stripes='';for(let x=0;x<W;x+=200)stripes+=`<rect class="stripe" x="${x}" y="408" width="100" height="${H-408}"/>`;
+ const [l1,l2]=g.lights,cl=g.clouds.map(([x,y,r])=>`<ellipse class="cloud" cx="${x}" cy="${y}" rx="${r}" ry="${r>90?29:27}"/>`).join('');
+ return `<svg class="scene-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax meet" role="img" aria-label="Campo de futebol: o menino à esquerda, a bola do tempo no caminho e o gol à direita">
 <defs>
  <linearGradient id="${id}sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="sky1"/><stop offset="1" class="sky2"/></linearGradient>
  <pattern id="${id}net" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M0 0L16 16M16 0L0 16" stroke="#fff" stroke-opacity=".6" stroke-width="1.6"/></pattern>
  <radialGradient id="${id}glow"><stop offset="0" stop-color="#FFD447" stop-opacity=".75"/><stop offset="1" stop-color="#FFD447" stop-opacity="0"/></radialGradient>
  <radialGradient id="${id}lg"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
 </defs>
-<rect width="1600" height="720" fill="url(#${id}sky)"/>
-<g class="decor"><ellipse class="cloud" cx="420" cy="120" rx="120" ry="30"/><ellipse class="cloud" cx="500" cy="100" rx="80" ry="28"/><ellipse class="cloud" cx="1120" cy="150" rx="140" ry="28"/>
- <g class="light-glow"><circle cx="160" cy="70" r="90" fill="url(#${id}lg)"/><circle cx="1440" cy="70" r="90" fill="url(#${id}lg)"/></g>
- <g fill="#172B45" opacity=".55"><rect x="152" y="70" width="8" height="190"/><rect x="128" y="56" width="56" height="22" rx="5"/><rect x="1436" y="70" width="8" height="190"/><rect x="1412" y="56" width="56" height="22" rx="5"/></g></g>
-<rect class="stand" x="0" y="252" width="1600" height="160"/>
-<g class="stand-rows"><line class="stand-row" x1="0" x2="1600" y1="292" y2="292"/><line class="stand-row" x1="0" x2="1600" y1="322" y2="322"/><line class="stand-row" x1="0" x2="1600" y1="352" y2="352"/><line class="stand-row" x1="0" x2="1600" y1="382" y2="382"/></g>
+<rect width="${W}" height="${H}" fill="url(#${id}sky)"/>
+<g class="decor">${cl}
+ <g class="light-glow"><circle cx="${l1}" cy="70" r="90" fill="url(#${id}lg)"/><circle cx="${l2}" cy="70" r="90" fill="url(#${id}lg)"/></g>
+ <g fill="#172B45" opacity=".55"><rect x="${l1-8}" y="70" width="8" height="190"/><rect x="${l1-32}" y="56" width="56" height="22" rx="5"/><rect x="${l2-4}" y="70" width="8" height="190"/><rect x="${l2-28}" y="56" width="56" height="22" rx="5"/></g></g>
+<rect class="stand" x="0" y="252" width="${W}" height="160"/>
+<g class="stand-rows"><line class="stand-row" x1="0" x2="${W}" y1="292" y2="292"/><line class="stand-row" x1="0" x2="${W}" y1="322" y2="322"/><line class="stand-row" x1="0" x2="${W}" y1="352" y2="352"/><line class="stand-row" x1="0" x2="${W}" y1="382" y2="382"/></g>
 <g class="crowd decor">${CROWD}</g>
-<rect x="0" y="398" width="1600" height="12" fill="#FFD447" opacity=".9"/>
-<rect class="grass" x="0" y="408" width="1600" height="312"/>
+<rect x="0" y="398" width="${W}" height="12" fill="#FFD447" opacity=".9"/>
+<rect class="grass" x="0" y="408" width="${W}" height="${H-408}"/>
 ${stripes}
-<line x1="0" x2="1600" y1="436" y2="436" stroke="#fff" stroke-opacity=".55" stroke-width="4"/>
-<g class="goal-glow"><ellipse cx="1480" cy="520" rx="200" ry="210" fill="url(#${id}glow)"/></g>
+<line x1="0" x2="${W}" y1="436" y2="436" stroke="#fff" stroke-opacity=".55" stroke-width="4"/>
+<g transform="translate(${gx} 0)"><g class="goal-glow"><ellipse cx="1480" cy="520" rx="200" ry="210" fill="url(#${id}glow)"/></g>
 <g class="net"><polygon points="1426,350 1528,380 1528,604 1426,662" fill="#fff" fill-opacity=".1"/><polygon points="1426,350 1528,380 1528,604 1426,662" fill="url(#${id}net)"/>
- <rect x="1527" y="372" width="10" height="236" rx="5" fill="#E8EEF0"/><line x1="1425" y1="664" x2="1533" y2="605" stroke="#fff" stroke-opacity=".75" stroke-width="5" stroke-linecap="round"/></g>
+ <rect x="1527" y="372" width="10" height="236" rx="5" fill="#E8EEF0"/><line x1="1425" y1="664" x2="1533" y2="605" stroke="#fff" stroke-opacity=".75" stroke-width="5" stroke-linecap="round"/></g></g>
 <g class="lane">
  <rect x="${LANE.x0-14}" y="${LANE.y}" width="${LANE.x1-LANE.x0+28}" height="14" rx="7" fill="#103D2C" opacity=".35"/>
  <line class="lane-rem" x1="${LANE.x0}" x2="${LANE.x1}" y1="${LANE.y+7}" y2="${LANE.y+7}" stroke-width="4" stroke-dasharray="2 14" stroke-linecap="round"/>
@@ -625,14 +646,15 @@ ${stripes}
 <g class="kb"><image href="${IMG.ball}" x="${-FEET.r}" y="${-FEET.r}" width="${FEET.r*2}" height="${FEET.r*2}"/></g>
 <ellipse class="tbs" cx="${LANE.x0}" cy="${LANE.y+3}" rx="32" ry="7" fill="#103D2C" opacity=".4"/>
 <g class="tb"><circle r="${LANE.r+7}" fill="none" stroke="#FFD447" stroke-width="5"/><image href="${IMG.ball}" x="${-LANE.r}" y="${-LANE.r}" width="${LANE.r*2}" height="${LANE.r*2}"/></g>
-<g class="goal-front"><line x1="1419" y1="345" x2="1533" y2="377" stroke="#fff" stroke-width="13" stroke-linecap="round"/><rect x="1412" y="338" width="14" height="330" rx="7" fill="#fff"/><rect x="1412" y="338" width="5" height="330" rx="2.5" fill="#C9D6DA"/></g>
-<g class="gol" opacity="0"><text x="1230" y="300" text-anchor="middle" font-family="Montserrat Alternates, sans-serif" font-weight="800" font-size="96" fill="#FFD447" stroke="#172B45" stroke-width="12" paint-order="stroke" stroke-linejoin="round">GOL!</text></g>
+<g class="goal-front" transform="translate(${gx} 0)"><line x1="1419" y1="345" x2="1533" y2="377" stroke="#fff" stroke-width="13" stroke-linecap="round"/><rect x="1412" y="338" width="14" height="330" rx="7" fill="#fff"/><rect x="1412" y="338" width="5" height="330" rx="2.5" fill="#C9D6DA"/></g>
+<g class="gol" opacity="0"><text x="${g.golX}" y="300" text-anchor="middle" font-family="Montserrat Alternates, sans-serif" font-weight="800" font-size="96" fill="#FFD447" stroke="#172B45" stroke-width="12" paint-order="stroke" stroke-linejoin="round">GOL!</text></g>
 </svg>`;
 }
 
 class Scene{
- constructor(host,id){
-  host.innerHTML=sceneSVG(id);this.svg=host.firstElementChild;
+ constructor(host,id,kind='wide'){
+  this.g=geom(kind);this.kind=kind;
+  host.innerHTML=sceneSVG(id,this.g);this.svg=host.firstElementChild;
   const q=s=>this.svg.querySelector(s);
   this.el={inner:q('.char-inner'),leg:q('.leg'),arm:q('.arm'),cs:q('.cshadow'),kb:q('.kb'),kbs:q('.kbs'),tb:q('.tb'),tbs:q('.tbs'),fill:q('.lane-fill'),ticks:q('.ticks'),net:q('.net'),gol:q('.gol'),rem:q('.lane-rem')};
   this.anims=[];this.mode='wave';this.progress=0;this.parked=false;this.tbHidden=false;this.lastTicks=null;
@@ -641,12 +663,13 @@ class Scene{
  has(tag){return this.anims.some(a=>a.tag===tag)}
  clear(){this.anims=[]}
  setTicks(durMs){
-  const sec=durMs/1000;const every=sec<=120?15:sec<=1800?60:300;const n=Math.floor(sec/every);
+  const {LANE}=this.g;const sec=durMs/1000;const every=sec<=120?15:sec<=1800?60:300;const n=Math.floor(sec/every);
   const key=sec+'|'+every;if(key===this.lastTicks)return;this.lastTicks=key;
   let o='';for(let i=1;i<n||(i===n&&sec%every);i++){if(i*every>=sec)break;const x=LANE.x0+(LANE.x1-LANE.x0)*(i*every/sec);o+=`<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${LANE.y-9}" y2="${LANE.y-1}" stroke="#fff" stroke-opacity=".7" stroke-width="3" stroke-linecap="round"/>`}
   this.el.ticks.innerHTML=o;
  }
  frame(t){
+  const {FEET,LANE,NET_BALL,CX,gx,golX}=this.g;
   const P={leg:0,arm:0,lean:0,y:0,sy:1,kb:{x:FEET.x,y:FEET.y,rot:0,s:1,o:1},net:0,gol:null,tb:null,tbo:1};
   const A=F.amp;
   if(F.motion){
@@ -663,7 +686,7 @@ class Scene{
   const js=1+P.y/260;e.cs.setAttribute('transform',`translate(${CX+285*K} 606) scale(${js.toFixed(3)} 1) translate(${-(CX+285*K)} -606)`);
   // bola do menino
   const kb=P.kb;e.kb.setAttribute('transform',`translate(${kb.x.toFixed(1)} ${kb.y.toFixed(1)}) rotate(${kb.rot.toFixed(1)}) scale(${kb.s.toFixed(3)})`);e.kb.setAttribute('opacity',kb.o.toFixed(2));
-  const air=clamp((FEET.y-kb.y)/400,0,1),onNet=kb.x>1420;
+  const air=clamp((FEET.y-kb.y)/400,0,1),onNet=kb.x>1420+gx;
   e.kbs.setAttribute('cx',kb.x.toFixed(1));e.kbs.setAttribute('cy',onNet?'604':'606');e.kbs.setAttribute('opacity',(kb.o*.35*(1-air*.8)).toFixed(2));
   // bola do tempo
   const p=clamp(this.progress,0,1),x=LANE.x0+(LANE.x1-LANE.x0)*p;
@@ -676,19 +699,19 @@ class Scene{
   e.tbs.setAttribute('cx',tx.toFixed(1));e.tbs.setAttribute('cy',(ty>LANE.by+5||this.parked||P.tb?606:LANE.y+3));e.tbs.setAttribute('opacity',(to*.4).toFixed(2));
   // rede e "GOL!"
   e.net.setAttribute('transform',`translate(1426 0) scale(${(1+P.net*.07).toFixed(4)} 1) translate(-1426 0)`);
-  if(P.gol){e.gol.setAttribute('opacity',P.gol.o.toFixed(2));e.gol.setAttribute('transform',`translate(1230 270) scale(${P.gol.s.toFixed(3)}) translate(-1230 -270)`)}else e.gol.setAttribute('opacity','0');
+  if(P.gol){e.gol.setAttribute('opacity',P.gol.o.toFixed(2));e.gol.setAttribute('transform',`translate(${golX} 270) scale(${P.gol.s.toFixed(3)}) translate(${-golX} -270)`)}else e.gol.setAttribute('opacity','0');
  }
  /* Chute: preparação → chute → voo da bola → gol → bola volta aos pés */
  kick(){
   if(this.has('kick'))return false;
-  const A=F.amp;
+  const A=F.amp,{FEET,GOAL_IN,GOAL_DROP}=this.g,mx=(FEET.x+GOAL_IN.x)/2;
   this.add(2350,(P,lt,a)=>{
    const p1=seg(lt,0,380),p2=seg(lt,380,520),p3=seg(lt,520,900);
    if(lt<380){P.leg+=26*eIO(p1);P.lean+=-3*eIO(p1);P.sy*=1-.025*eIO(p1);P.arm+=4*eIO(p1)}
    else if(lt<520){P.leg+=26-74*eOut(p2);P.lean+=-3+8*eOut(p2);P.arm+=4}
    else{P.leg+=-48*(1-eIO(p3));P.lean+=5*(1-eIO(p3));P.arm+=4*(1-p3)}
    const kb=P.kb;
-   if(lt>=470&&lt<1270){const p=seg(lt,470,1270),q=1-(1-p)**1.5,cx=880,cy=150;
+   if(lt>=470&&lt<1270){const p=seg(lt,470,1270),q=1-(1-p)**1.5,cx=mx,cy=150;
     kb.x=(1-q)**2*FEET.x+2*(1-q)*q*cx+q*q*GOAL_IN.x;kb.y=(1-q)**2*FEET.y+2*(1-q)*q*cy+q*q*GOAL_IN.y;kb.rot=900*q;kb.s=1-.18*q}
    else if(lt>=1270&&lt<2050){const p=eIn(seg(lt,1270,1600));kb.x=lerp(GOAL_IN.x,GOAL_DROP.x,p);kb.y=lerp(GOAL_IN.y,GOAL_DROP.y,p);kb.rot=900+120*p;kb.s=.82;kb.o=1-seg(lt,1650,1950)}
    else if(lt>=2050){const p=seg(lt,2050,2350);kb.s=Math.max(.01,back(p));kb.o=Math.min(1,p*3)}
@@ -702,7 +725,7 @@ class Scene{
  }
  /* A bola do tempo chega ao gol e entra na rede */
  ballIn(refadeIn){
-  const A=F.amp;
+  const A=F.amp,{LANE,NET_BALL}=this.g;
   this.add(refadeIn?1150:600,(P,lt)=>{
    if(lt<600){const e=eOut(seg(lt,0,500));P.tb={x:lerp(LANE.x1,NET_BALL.x,e),y:lerp(LANE.by,NET_BALL.y,e),s:1-.15*e,o:refadeIn?1-seg(lt,450,600):1,rot:e*120};P.net+=Math.sin(seg(lt,350,600)*Math.PI*3)*.7*A*(lt>350?1:0)}
    else P.tbo=seg(lt,800,1150);
@@ -901,7 +924,8 @@ const UI={
  renderSeqs(){$('#seqsBody').innerHTML=this.seqListHTML('page')},
  /* ---------- modo jogo ---------- */
  game(full){
-  if(!this.scene)this.scene=new Scene($('#gameScene'),'g');
+  const kind=innerHeight>innerWidth?'tall':'wide';
+  if(!this.scene||this.scene.kind!==kind){const o=this.scene;this.scene=new Scene($('#gameScene'),'g',kind);if(o){this.scene.mode=o.mode;this.scene.parked=o.parked;this.scene.tbHidden=o.tbHidden;this.scene.progress=o.progress}}
   const sc=this.scene,st=G.status;
   if(!G.steps.length)return;
   const cur=G.steps[G.idx];
@@ -1306,6 +1330,7 @@ function loop(){
  requestAnimationFrame(loop);
 }
 setInterval(()=>{if(document.hidden)tick()},500);
+window.addEventListener('resize',()=>{if(UI.view==='game'&&G.steps.length)UI.game()});
 
 /* Início */
 applySettings();

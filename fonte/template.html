@@ -436,8 +436,8 @@ body.highlight .scene-svg .decor,body.highlight .scene-svg .crowd{display:none}
 <script>
 {
 'use strict';
-const VERSION='1.0.0';
-const ASSETS={body:'/*IMG_BODY*/',leg:'/*IMG_LEG*/',arm:'/*IMG_ARM*/',ball:'/*IMG_BALL*/'};
+const VERSION='1.1.0';
+const ASSETS={body:'/*IMG_BODY*/',leg:'/*IMG_LEG*/',ball:'/*IMG_BALL*/'};
 
 /* =========================================================
    Utilidades
@@ -589,14 +589,17 @@ $('#brandBall').src=IMG.ball;
 /* =========================================================
    Cena do campo (SVG) + animações do personagem
    ========================================================= */
-const K=0.3685,CY=180.5;           // escala do personagem (imagem 570×1167)
+/* Personagem oficial: camadas recortadas da imagem fornecida (coordenadas em px da imagem 356×814).
+   feet = centro da sola; leg = ponto de giro da perna do chute; ball = bola junto ao pé. */
+const CHAR={w:356,h:814,feet:{x:186,y:800},leg:{x:254,y:588},ball:{x:392,y:732,r:68}};
+const K=470/CHAR.h,CY=606-CHAR.feet.y*K;
 /* Duas composições do mesmo campo: "wide" (paisagem/tablet deitado) e "tall" (celular/tablet em pé).
    Na "tall" o campo é mais curto na horizontal, então menino, bolas e gol aparecem ~60% maiores. */
 function geom(kind){
  const t=kind==='tall';
  const W=t?1000:1600,H=t?740:720,CX=t?18:100,gx=t?-600:0;
  const g={kind,W,H,CX,gx,golX:t?640:1230,lights:t?[90,910]:[160,1440],clouds:t?[[250,118,100],[320,98,66],[720,150,110]]:[[420,120,120],[500,100,80],[1120,150,140]]};
- g.FEET={x:CX+543.6*K,y:CY+1051.8*K,r:103.8*K};
+ g.FEET={x:CX+CHAR.ball.x*K,y:CY+CHAR.ball.y*K,r:CHAR.ball.r*K};
  g.LANE={x0:t?300:410,x1:t?805:1405,y:655,by:621,r:34};
  g.GOAL_IN={x:1474+gx,y:466};g.GOAL_DROP={x:1482+gx,y:598};g.NET_BALL={x:1478+gx,y:604};
  return g;
@@ -641,11 +644,10 @@ ${stripes}
  <rect class="lane-fill" x="${LANE.x0-14}" y="${LANE.y}" width="28" height="14" rx="7" fill="#FFD447"/>
  <circle cx="${LANE.x0-14}" cy="${LANE.y+7}" r="11" fill="#fff"/><circle cx="${LANE.x0-14}" cy="${LANE.y+7}" r="5" fill="#176B45"/>
 </g>
-<ellipse class="cshadow" cx="${CX+285*K}" cy="606" rx="100" ry="11" fill="#103D2C" opacity=".35"/>
+<ellipse class="cshadow" cx="${CX+CHAR.feet.x*K}" cy="606" rx="95" ry="11" fill="#103D2C" opacity=".35"/>
 <g transform="translate(${CX} ${CY}) scale(${K})"><g class="char-inner">
- <image class="arm" href="${IMG.arm}" width="570" height="1167"/>
- <image class="leg" href="${IMG.leg}" width="570" height="1167"/>
- <image class="body" href="${IMG.body}" width="570" height="1167"/>
+ <image class="leg" href="${IMG.leg}" width="${CHAR.w}" height="${CHAR.h}"/>
+ <image class="body" href="${IMG.body}" width="${CHAR.w}" height="${CHAR.h}"/>
 </g></g>
 <ellipse class="kbs" cx="${FEET.x}" cy="606" rx="34" ry="7" fill="#103D2C" opacity=".35"/>
 <g class="kb"><image href="${IMG.ball}" x="${-FEET.r}" y="${-FEET.r}" width="${FEET.r*2}" height="${FEET.r*2}"/></g>
@@ -661,7 +663,7 @@ class Scene{
   this.g=geom(kind);this.kind=kind;
   host.innerHTML=sceneSVG(id,this.g);this.svg=host.firstElementChild;
   const q=s=>this.svg.querySelector(s);
-  this.el={inner:q('.char-inner'),leg:q('.leg'),arm:q('.arm'),cs:q('.cshadow'),kb:q('.kb'),kbs:q('.kbs'),tb:q('.tb'),tbs:q('.tbs'),fill:q('.lane-fill'),ticks:q('.ticks'),net:q('.net'),gol:q('.gol'),rem:q('.lane-rem')};
+  this.el={inner:q('.char-inner'),leg:q('.leg'),cs:q('.cshadow'),kb:q('.kb'),kbs:q('.kbs'),tb:q('.tb'),tbs:q('.tbs'),fill:q('.lane-fill'),ticks:q('.ticks'),net:q('.net'),gol:q('.gol'),rem:q('.lane-rem')};
   this.anims=[];this.mode='wave';this.progress=0;this.parked=false;this.tbHidden=false;this.lastTicks=null;
  }
  add(len,fn,tag){const a={t0:performance.now(),len,fn,tag,sp:F.speed,cues:{}};this.anims.push(a);return a}
@@ -685,10 +687,11 @@ class Scene{
   this.anims=this.anims.filter(a=>{const lt=(t-a.t0)/a.sp;a.fn(P,lt,a);return lt<a.len});
   // personagem
   const e=this.el;
-  e.inner.setAttribute('transform',`translate(0 ${(P.y/K).toFixed(2)}) rotate(${P.lean.toFixed(2)} 285 1152) translate(285 1152) scale(1 ${P.sy.toFixed(4)}) translate(-285 -1152)`);
-  e.leg.setAttribute('transform',`rotate(${P.leg.toFixed(2)} 390 891)`);
-  e.arm.setAttribute('transform',`rotate(${P.arm.toFixed(2)} 183 522)`);
-  const js=1+P.y/260;e.cs.setAttribute('transform',`translate(${CX+285*K} 606) scale(${js.toFixed(3)} 1) translate(${-(CX+285*K)} -606)`);
+  // sem braço separado (mãos na cintura): o "aceno" vira um leve balanço do corpo
+  const fx=CHAR.feet.x,fy=CHAR.feet.y,lean=P.lean+P.arm*.18;
+  e.inner.setAttribute('transform',`translate(0 ${(P.y/K).toFixed(2)}) rotate(${lean.toFixed(2)} ${fx} ${fy}) translate(${fx} ${fy}) scale(1 ${P.sy.toFixed(4)}) translate(${-fx} ${-fy})`);
+  e.leg.setAttribute('transform',`rotate(${P.leg.toFixed(2)} ${CHAR.leg.x} ${CHAR.leg.y})`);
+  const sx=CX+fx*K,js=1+P.y/260;e.cs.setAttribute('transform',`translate(${sx} 606) scale(${js.toFixed(3)} 1) translate(${-sx} -606)`);
   // bola do menino
   const kb=P.kb;e.kb.setAttribute('transform',`translate(${kb.x.toFixed(1)} ${kb.y.toFixed(1)}) rotate(${kb.rot.toFixed(1)}) scale(${kb.s.toFixed(3)})`);e.kb.setAttribute('opacity',kb.o.toFixed(2));
   const air=clamp((FEET.y-kb.y)/400,0,1),onNet=kb.x>1420+gx;

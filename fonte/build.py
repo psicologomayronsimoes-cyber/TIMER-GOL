@@ -7,8 +7,8 @@ for fam,dirn,ws in [('Montserrat Alternates','montserrat-alternates',[600,700,80
         f=f'{FN}/{dirn}/files/{dirn}-latin-{w}-normal.woff2'
         css+=f"@font-face{{font-family:'{fam}';font-style:normal;font-weight:{w};font-display:swap;src:url(data:font/woff2;base64,{b64(f)}) format('woff2')}}\n"
 s=open(f'{W}/template.html').read().replace('/*FONTS*/',css)
-for k in ['body','leg','arm','ball']:
-    s=s.replace(f'/*IMG_{k.upper()}*/','data:image/webp;base64,'+b64(f'{W}/{k}.webp'))
+for k in ['body','leg','ball']:
+    s=s.replace(f'/*IMG_{k.upper()}*/','data:image/webp;base64,'+b64(f'{W}/c2/{k}.webp' if k!='ball' else f'{W}/{k}.webp'))
 pwa = len(sys.argv)>1 and sys.argv[1]=='pwa'
 if pwa:
     s=s.replace('<!--PWA-->','<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">')

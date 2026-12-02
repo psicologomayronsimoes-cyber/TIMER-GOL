@@ -15,10 +15,10 @@ App web de timer visual para rotinas infantis. A bola mostra o tempo, o campo é
 - `sw.js` / `manifest.webmanifest` / `icon-*.png` — instalação como app e funcionamento offline quando publicado.
 - `fonte/template.html` — código-fonte legível (HTML, CSS e JavaScript comentados por seção).
 - `fonte/build.py` — gera o index.html embutindo fontes e imagens (`python3 build.py pwa saida/index.html`; precisa das fontes @fontsource/montserrat-alternates e @fontsource/source-sans-3 via npm).
-- `fonte/personagem/` — camadas do personagem recortadas da imagem original (corpo, perna do chute, braço, bola) e os scripts de recorte.
+- `fonte/personagem/` — camadas do personagem recortadas da imagem original (corpo e perna do chute) e a bola e os scripts de recorte.
 
 ## Trocar a arte do personagem
-Para mais nitidez em telas grandes, substitua as camadas por versões em alta resolução do mesmo desenho (mesmo enquadramento 570×1167 ou proporcional) e rode o build. Os pontos de giro ficam em `template.html` (perna: 390,891; braço: 183,522).
+Para mais nitidez em telas grandes, substitua as camadas por versões em alta resolução do mesmo desenho e ajuste o objeto `CHAR` em `template.html` (tamanho da imagem, pés, ponto de giro da perna e posição da bola). Depois rode o build.
 
 ## Detalhes técnicos
 - Cronômetro por timestamps (Date.now): pausar/continuar sem perder posição; transição encadeia o tempo excedente na etapa seguinte.
